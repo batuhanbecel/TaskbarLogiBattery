@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.9.0.schema.json
+PackageIdentifier: batuhanbecel.TaskbarLogiBattery
+PackageVersion: {VERSION}
+PackageLocale: en-US
+Publisher: Batuhan Becel
+PublisherUrl: https://github.com/batuhanbecel
+PublisherSupportUrl: https://github.com/batuhanbecel/TaskbarLogiBattery/issues
+Author: Batuhan Becel
+PackageName: TaskbarLogiBattery
+PackageUrl: https://github.com/batuhanbecel/TaskbarLogiBattery
+License: MIT
+LicenseUrl: https://github.com/batuhanbecel/TaskbarLogiBattery/blob/main/LICENSE
+ShortDescription: Battery levels of Logitech mice, keyboards and headsets in the Windows taskbar, without G HUB.
+Description: |-
+  TaskbarLogiBattery shows the battery of wireless Logitech devices (LIGHTSPEED, Unifying, Bolt, wired, and
+  PRO X 2 style headsets) as a Windows 11 style battery icon in the notification area, with a flyout listing
+  every device and notifications when a device connects, disconnects, runs low or finishes charging.
+  It talks HID++ 2.0 and Logitech's Centurion protocol directly; G HUB is not needed.
+Moniker: logibattery
+Tags:
+- battery
+- logitech
+- lightspeed
+- mouse
+- keyboard
+- headset
+- taskbar
+ReleaseNotesUrl: https://github.com/batuhanbecel/TaskbarLogiBattery/releases/tag/v{VERSION}
+ManifestType: defaultLocale
+ManifestVersion: 1.9.0
