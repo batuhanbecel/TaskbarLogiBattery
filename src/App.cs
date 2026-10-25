@@ -83,6 +83,7 @@ namespace TaskbarLogiBattery
             base.OnLoad(e);
             Autostart.Repair();
             mainIcon = NewIcon(MainIconId);
+            SyncWidget();
             UpdateIcons(true);
             manager.Start();
             timer.Start();
@@ -106,9 +107,9 @@ namespace TaskbarLogiBattery
         TrayIcon NewIcon(uint id)
         {
             var t = new TrayIcon(Handle, id);
-            t.Click += p => ToggleFlyout(t);
+            t.Click += p => ToggleFlyout(t.Bounds);
             t.ContextMenu += p => ShowMenu(Cursor.Position, false);
-            t.BalloonClicked += () => ToggleFlyout(t);
+            t.BalloonClicked += () => ToggleFlyout(t.Bounds);
             return t;
         }
 
@@ -165,6 +166,7 @@ namespace TaskbarLogiBattery
                 if (!b.OnCharger) w.SawCharging = false;
             }
             UpdateIcons(false);
+            UpdateWidget();
             flyout.SetDevices(VisibleDevices);
         }
 
@@ -219,7 +221,8 @@ namespace TaskbarLogiBattery
             bool light = Theme.Light;
 
             List<LogiDevice> connected = visible.Where(d => d.Connected).ToList();
-            bool perDevice = settings.PerDeviceIcons && connected.Count > 0;
+            bool trayHidden = settings.ShowWidget && !settings.ShowTrayIcon && widget != null;
+            bool perDevice = settings.PerDeviceIcons && connected.Count > 0 && !trayHidden;
 
             // One icon: the chosen device, or the connected one with the least battery.
             LogiDevice shown = null;
@@ -231,7 +234,7 @@ namespace TaskbarLogiBattery
                          ?? connected.FirstOrDefault();
             }
 
-            string key = size + "|" + style + "|" + light + "|" + perDevice + "|" + settings.LowThreshold + "|" +
+            string key = size + "|" + style + "|" + light + "|" + perDevice + "|" + trayHidden + "|" + settings.LowThreshold + "|" +
                 string.Join(";", visible.Select(d => d.Id + ":" + d.Connected + ":" + (d.Battery != null ? d.Battery.Percent + "/" + d.Battery.State : "-") + ":" + NameOf(d))) +
                 "|" + (shown != null ? shown.Id : "");
             if (!force && key == iconKey) return;
@@ -241,6 +244,7 @@ namespace TaskbarLogiBattery
             {
                 foreach (TrayIcon t in deviceIcons.Values) t.Dispose();
                 deviceIcons.Clear();
+                mainIcon.Hidden = trayHidden;
                 mainIcon.Update(Render(shown, size, style), Tooltip(visible));
                 return;
             }
@@ -344,9 +348,57 @@ namespace TaskbarLogiBattery
 
         DateTime promoteUntil = DateTime.UtcNow.AddSeconds(30);
 
+        // --- taskbar widget ---
+
+        // Creates, recreates (force: the taskbar was rebuilt) or removes the widget to match the settings.
+        void SyncWidget(bool force = false)
+        {
+            if (widget != null && (force || !settings.ShowWidget || widget.Dead || widget.IsDisposed))
+            {
+                if (!widget.IsDisposed) widget.Close();
+                widget.Dispose();
+                widget = null;
+            }
+            if (settings.ShowWidget && widget == null)
+            {
+                widget = new TaskbarWidget();
+                widget.Clicked += r => ToggleFlyout(r);
+                widget.RightClicked += p => ShowMenu(p, false);
+                widget.Moved += () =>
+                {
+                    settings.WidgetOffset = widget.Offset;
+                    settings.Save();
+                };
+                widget.Show();
+            }
+            if (widget != null)
+            {
+                widget.Side = settings.WidgetAnchor;
+                widget.Offset = settings.WidgetOffset;
+            }
+            UpdateWidget();
+            iconKey = null;   // the tray icon hides or shows with the widget
+        }
+
+        void UpdateWidget()
+        {
+            if (widget == null) return;
+            List<LogiDevice> visible = VisibleDevices;
+            var items = visible.Where(d => d.Connected).Select(d => new TaskbarWidget.Item
+            {
+                Kind = d.Kind,
+                Percent = d.Battery != null ? d.Battery.Percent : -1,
+                Low = d.Battery != null && d.Battery.Percent <= settings.LowThreshold,
+                Charging = d.Battery != null && d.Battery.State == ChargeState.Charging
+            }).ToList();
+            widget.SetItems(items, Tooltip(visible));
+        }
+
+        TaskbarWidget widget;
+
         // --- flyout ---
 
-        void ToggleFlyout(TrayIcon from)
+        void ToggleFlyout(Rectangle anchor)
         {
             if (flyout.Visible || flyout.JustClosed)
             {
@@ -354,13 +406,15 @@ namespace TaskbarLogiBattery
                 return;
             }
             flyout.SetDevices(VisibleDevices);
-            flyout.ShowAt(from.Bounds);
+            flyout.ShowAt(anchor);
             manager.RefreshNow();
         }
 
         void Tick()
         {
             PromoteNewIcons();
+            if (settings.ShowWidget && (widget == null || widget.Dead || widget.IsDisposed)) SyncWidget(true);
+            if (widget != null) widget.Render();
             if (settings.CheckUpdates && !Program.Dev && DateTime.UtcNow >= nextUpdateCheck)
             {
                 nextUpdateCheck = DateTime.UtcNow.AddHours(6);
@@ -463,6 +517,17 @@ namespace TaskbarLogiBattery
             about.DropDownItems.Add(new ToolStripMenuItem(L.T("Open log file", "Günlük dosyasını aç"), null, (s, e) => Open(Log.FilePath)) { Enabled = System.IO.File.Exists(Log.FilePath) });
 
             menu.Items.Add(updateItem);
+            var bar = new ToolStripMenuItem(L.T("Taskbar", "Görev çubuğu"));
+            bar.DropDownItems.Add(Toggle(L.T("Show devices in the taskbar", "Cihazları görev çubuğunda göster"), settings.ShowWidget, v => settings.ShowWidget = v));
+            bar.DropDownItems.Add(Toggle(L.T("Show the tray icon too", "Bildirim alanı simgesini de göster"), settings.ShowTrayIcon || !settings.ShowWidget, v => settings.ShowTrayIcon = v));
+            bar.DropDownItems.Add(new ToolStripSeparator());
+            bar.DropDownItems.Add(Choice(L.T("Next to the clock (right)", "Saatin yanında (sağ)"), settings.WidgetAnchor == 0, () => { settings.WidgetAnchor = 0; settings.WidgetOffset = 8; }));
+            bar.DropDownItems.Add(Choice(L.T("Left edge of the taskbar", "Görev çubuğunun solunda"), settings.WidgetAnchor == 1, () => { settings.WidgetAnchor = 1; settings.WidgetOffset = 8; }));
+            bar.DropDownItems.Add(new ToolStripSeparator());
+            bar.DropDownItems.Add(new ToolStripMenuItem(L.T("Tip: drag it to fine-tune the position", "İpucu: konumu ince ayarlamak için sürükle")) { Enabled = false });
+            icon.Enabled = !settings.ShowWidget || settings.ShowTrayIcon;
+
+            menu.Items.Add(bar);
             menu.Items.Add(icon);
             menu.Items.Add(notify);
             menu.Items.Add(rate);
@@ -523,6 +588,7 @@ namespace TaskbarLogiBattery
         void ApplySettings()
         {
             settings.Save();
+            SyncWidget();
             UpdateIcons(true);
             flyout.SetDevices(VisibleDevices);
         }
@@ -660,11 +726,12 @@ namespace TaskbarLogiBattery
                 iconKey = null;
                 if (mainIcon != null) mainIcon.Recreate();
                 foreach (TrayIcon t in deviceIcons.Values) t.Recreate();
+                if (settings.ShowWidget) SyncWidget(true);
                 UpdateIcons(true);
             }
             else if (m.Msg == ShowFlyoutMessage)
             {
-                if (!flyout.Visible) ToggleFlyout(deviceIcons.Values.FirstOrDefault() ?? mainIcon);
+                if (!flyout.Visible) ToggleFlyout(widget != null ? widget.ScreenBounds : (deviceIcons.Values.FirstOrDefault() ?? mainIcon).Bounds);
                 return;
             }
             switch (m.Msg)

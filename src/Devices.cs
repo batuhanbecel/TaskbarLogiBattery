@@ -222,7 +222,7 @@ namespace TaskbarLogiBattery
         {
             dirty = false;
             var list = records.Values.Where(r => r.Verified).Select(r => r.Device.Clone())
-                .OrderBy(d => d.Kind == DeviceKind.Headset ? 0 : d.Kind == DeviceKind.Mouse ? 1 : d.Kind == DeviceKind.Keyboard ? 2 : 3)
+                .OrderBy(d => d.Kind == DeviceKind.Headset ? 0 : d.Kind == DeviceKind.Keyboard ? 1 : d.Kind == DeviceKind.Mouse ? 2 : 3)
                 .ThenBy(d => d.Name).ToList();
             var h = Changed;
             if (h != null) h(list);
@@ -453,6 +453,12 @@ namespace TaskbarLogiBattery
                     }
                     return;
                 }
+                // Anything the device itself sends (a late reply, an event) means it is awake: look now.
+                if (s != null && !s.Online && r[2] != 0x8F && r[2] != 0xFF && r[2] != 0x41)
+                {
+                    DateTime soon = DateTime.UtcNow.AddMilliseconds(300);
+                    if (s.NextCheck > soon) s.NextCheck = soon;
+                }
                 if (s == null || !s.Ready || (r[3] & 0x0F) != 0) return;   // only events (software id 0)
 
                 if (r[2] == s.BatteryIndex && r.Length >= 8)
@@ -512,7 +518,9 @@ namespace TaskbarLogiBattery
             public override bool Init()
             {
                 // Is anybody there? (fast: the receiver answers for absent devices)
-                HidppReply ping = Ep.Request(Index, 0, 1, 1000, 0, 0, 0x5A);
+                // A sleeping wireless device takes a second or two to wake up and answer; the receiver answers
+                // at once for an absent one, so the long timeout only costs time when it is needed.
+                HidppReply ping = Ep.Request(Index, 0, 1, 2500, 0, 0, 0x5A);
                 if (ping == null || !ping.Ok) return false;
                 if (ping[4] < 2) return false;   // HID++ 1.0 devices are not supported
 
@@ -607,7 +615,7 @@ namespace TaskbarLogiBattery
             public override BatteryReading Read()
             {
                 int function = batteryFeature == Feature.UnifiedBattery ? 1 : 0;
-                HidppReply r = Ep.Request(Index, BatteryIndex, function, 1500);
+                HidppReply r = Ep.Request(Index, BatteryIndex, function, 2500);
                 if (r == null) return null;
                 if (!r.Ok)
                 {

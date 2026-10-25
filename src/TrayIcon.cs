@@ -29,13 +29,18 @@ namespace TaskbarLogiBattery
 
         public uint Id { get { return id; } }
 
+        // Hidden icons stay registered so that notifications still work (the taskbar widget replaces them).
+        public bool Hidden;
+
         public void Update(Icon newIcon, string newTip)
         {
             Icon old = icon;
             icon = newIcon;
             tip = newTip ?? "";
             if (tip.Length > 127) tip = tip.Substring(0, 126) + "…";
-            var d = Data(NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP);
+            var d = Data(NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP | NIF_STATE);
+            d.dwStateMask = NIS_HIDDEN;
+            d.dwState = Hidden ? NIS_HIDDEN : 0;
             if (!added)
             {
                 added = Shell_NotifyIcon(NIM_ADD, ref d);
@@ -159,7 +164,7 @@ namespace TaskbarLogiBattery
         // --- native ---
 
         const int NIM_ADD = 0, NIM_MODIFY = 1, NIM_DELETE = 2, NIM_SETVERSION = 4;
-        const int NIF_MESSAGE = 1, NIF_ICON = 2, NIF_TIP = 4, NIF_INFO = 0x10, NIF_SHOWTIP = 0x80;
+        const int NIF_MESSAGE = 1, NIF_ICON = 2, NIF_TIP = 4, NIF_STATE = 8, NIF_INFO = 0x10, NIF_SHOWTIP = 0x80, NIS_HIDDEN = 1;
         const int NIIF_INFO = 1, NIIF_WARNING = 2, NIIF_USER = 4, NIIF_LARGE_ICON = 0x20, NIIF_RESPECT_QUIET_TIME = 0x80;
         const int NOTIFYICON_VERSION_4 = 4;
         const int NIN_SELECT = 0x400, NIN_KEYSELECT = 0x401, NIN_BALLOONUSERCLICK = 0x405, WM_CONTEXTMENU = 0x7B;

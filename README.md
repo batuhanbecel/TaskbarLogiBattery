@@ -2,10 +2,13 @@
 
 Battery levels of your Logitech mouse, keyboard and headset in the Windows 11 taskbar, **without G HUB**.
 
+![Headset, keyboard and mouse battery in the taskbar](docs/taskbar.png)
+
 ![The flyout in dark and light mode](docs/flyout.png)
 
-- A battery icon in the notification area that looks like the one Windows draws for your laptop battery
-- Click it for a Windows 11 style flyout with every device, its charge and how it is connected
+- Every device right in the taskbar, next to the tray: device icon and charge, in the clock's font
+- Or a battery icon in the notification area that looks like the one Windows draws for your laptop battery
+- Click either for a Windows 11 style flyout with every device, its charge and how it is connected
 - Notifications when a device **connects**, **disconnects**, **runs low** or **finishes charging**
 - Talks to the hardware directly (HID++ 2.0 and Logitech's Centurion protocol); nothing else to install
 - Single ~130 KB exe, a few MB of RAM, no admin rights, no telemetry
@@ -46,14 +49,18 @@ If yours is missing, run `TaskbarLogiBattery.exe --probe` in a terminal and past
 
 | Action | What it does |
 | --- | --- |
-| **Click** the icon | Opens the flyout. Right-click a device there to rename, hide or forget it |
+| **Click** the taskbar text or the icon | Opens the flyout. Right-click a device there to rename, hide or forget it |
 | **Hover** | Tooltip with every device and its charge |
 | **Right-click** | Windows 11 style menu (below) |
+| **Drag** the taskbar text | Fine-tune its position along the taskbar (remembered) |
 
 <img src="docs/menu.png" alt="Right-click menu" width="540">
 
 **Menu**
 
+- *Taskbar*: show the devices in the taskbar (on by default), show the tray icon as well, next to the clock or at
+  the left edge. Connected devices are listed headset, keyboard, mouse; a low one turns red, a charging one gets a bolt.
+  When the taskbar text is on, the tray icon is hidden but still delivers the notifications
 - *Tray icon*: which device the icon shows (the lowest battery by default, or a fixed one), the icon style, and
   *One icon per device*
 - *Notifications*: connect, disconnect, low battery, fully charged (each on/off), the low battery level (5–30 %), and a
@@ -133,7 +140,7 @@ configured) and publish the release; installed copies pick it up on their own wi
 | `src/Hidpp.cs` | HID++ request / reply matching over the short and long report collections |
 | `src/Centurion.cs` | Centurion framing, bridge and feature discovery |
 | `src/Devices.cs` | Device discovery, polling, notifications, connect / disconnect tracking |
-| `src/App.cs`, `src/Flyout.cs`, `src/Icons.cs`, `src/TrayIcon.cs`, `src/Win11Menu.cs` | The UI |
+| `src/App.cs`, `src/TaskbarWidget.cs`, `src/Flyout.cs`, `src/Icons.cs`, `src/TrayIcon.cs`, `src/Win11Menu.cs` | The UI |
 
 ## Credits
 
@@ -153,9 +160,12 @@ configured) and publish the release; installed copies pick it up on their own wi
 
 Logitech mouse, klavye ve kulaklıklarının pil seviyesini **G HUB olmadan** Windows 11 görev çubuğunda gösterir.
 
+![Görev çubuğunda kulaklık, klavye ve mouse pili](docs/taskbar-tr.png)
+
 ![Flyout, koyu ve açık tema](docs/flyout-tr.png)
 
-- Bildirim alanında, Windows'un dizüstü pil simgesine benzeyen bir pil simgesi
+- Tüm cihazlar doğrudan görev çubuğunda, tepsinin yanında: cihaz simgesi ve pil yüzdesi, saatle aynı yazı tipinde
+- İstersen bildirim alanında, Windows'un dizüstü pil simgesine benzeyen bir pil simgesi
 - Tıklayınca Windows 11 tarzı bir panel: tüm cihazlar, şarj seviyeleri ve bağlantı türleri
 - Cihaz **bağlandığında**, **bağlantısı koptuğunda**, **pili azaldığında** ve **tamamen şarj olduğunda** bildirim
 - Donanımla doğrudan konuşur (HID++ 2.0 ve Logitech'in Centurion protokolü); başka bir şey kurmaya gerek yok
@@ -171,8 +181,8 @@ HID++ pil bildiren kulaklıklar (G533, G733, G933, G935, G535, PRO X Wireless…
 kulaklıklar da çalışmalı. Cihazın görünmüyorsa terminalde `TaskbarLogiBattery.exe --probe` çalıştırıp çıktıyı bir
 [issue](../../issues) olarak gönder.
 
-**Kullanım:** Simgeye tıkla, panel açılsın; paneldeki bir cihaza sağ tıklayarak yeniden adlandır, gizle ya da unut.
-Simgenin üzerine gelince tüm cihazlar ipucunda görünür. Sağ tık menüsünde (Windows 11 Fluent tarzı): simgenin hangi
+**Kullanım:** Görev çubuğundaki yazıya ya da simgeye tıkla, panel açılsın; yazıyı sürükleyerek konumunu ayarlayabilirsin; paneldeki bir cihaza sağ tıklayarak yeniden adlandır, gizle ya da unut.
+Simgenin üzerine gelince tüm cihazlar ipucunda görünür. Sağ tık menüsünde (Windows 11 Fluent tarzı): görev çubuğu yazısı (açık/kapalı, bildirim alanı simgesini de göster, saatin yanında / solda), simgenin hangi
 cihazı göstereceği (varsayılan: en düşük pil) ve stili (pil, yüzde, cihaz ve çubuk), her cihaz için ayrı simge,
 bildirim ayarları ve düşük pil seviyesi (%5–30), denetleme sıklığı, cihazlar, dil, Windows ile başlat, güncellemeler ve
 tanılama günlüğü.

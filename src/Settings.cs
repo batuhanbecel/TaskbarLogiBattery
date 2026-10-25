@@ -18,11 +18,15 @@ namespace TaskbarLogiBattery
         public bool CheckUpdates = true;
         public bool AutoInstallUpdates = true;
         public bool PerDeviceIcons = false;
+        public bool ShowWidget = true;      // device glyphs and percentages inside the taskbar
+        public bool ShowTrayIcon = false;   // the notification-area icon as well (always shown without the widget)
         public bool DebugLog = false;
 
         public int LowThreshold = 20;   // %
         public int PollSeconds = 60;
         public int IconStyle = 0;       // 0 = battery, 1 = percentage, 2 = device + bar
+        public int WidgetAnchor = 0;    // 0 = next to the tray, 1 = left edge of the taskbar
+        public int WidgetOffset = 8;    // gap to the anchor edge, physical px
         public int Language = 0;        // 0 = Windows language, 1 = Turkish, 2 = English
 
         public string TrayDevice = "";  // device id shown by the single icon; "" = the lowest battery
