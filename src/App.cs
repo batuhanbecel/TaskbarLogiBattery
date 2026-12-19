@@ -280,7 +280,7 @@ namespace TaskbarLogiBattery
 
         string Tooltip(List<LogiDevice> list)
         {
-            if (list.Count == 0) return L.T("No Logitech device found", "Logitech cihazı bulunamadı");
+            if (list.Count == 0) return L.T("No device found", "Cihaz bulunamadı");
             var lines = new List<string>();
             foreach (LogiDevice d in list)
             {
